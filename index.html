@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>궁중암투: 복수의 서막</title>
+    <meta name="description" content="성세천하 스타일 인터랙티브 궁중 생존 게임">
+    <meta property="og:title" content="궁중암투: 복수의 서막">
+    <meta property="og:description" content="당신의 선택이 운명을 결정한다. 궁궐에서 살아남아 아버지의 명예를 되찾으세요.">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&display=swap');
+        
+        * { box-sizing: border-box; }
+        
+        body {
+            font-family: 'Noto Serif KR', serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .game-title { font-family: 'Noto Serif KR', serif; }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1a1a2e; }
+        ::-webkit-scrollbar-thumb { background: #4a4a4a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6a6a6a; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn { animation: fadeIn 0.5s ease-out; }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(255, 215, 0, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.8); }
+        }
+        .pulse-glow { animation: pulse-glow 2s infinite; }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .shake { animation: shake 0.5s ease-in-out; }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .float { animation: float 3s ease-in-out infinite; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const SCENES = {
+            intro: {
+                id: 'intro', type: 'story', chapter: '제1장: 입궁',
+                text: `황명 3년, 겨울.
+
+당신은 몰락한 명문가의 딸 '윤서연'.
+아버지의 억울한 죽음 뒤, 궁녀로 입궁하게 되었다.
+
+목표는 단 하나.
+아버지를 모함한 자의 정체를 밝히고, 가문의 명예를 되찾는 것.
+
+하지만 이 궁궐은...
+살아남는 것조차 쉽지 않다.`,
+                background: 'linear-gradient(to bottom, #1a1a2e, #16213e)',
+                nextScene: 'arrival'
+            },
+            arrival: {
+                id: 'arrival', type: 'story', chapter: '제1장: 입궁',
+                text: `궁궐의 거대한 문이 열린다.
+
+상궁 마씨가 차갑게 당신을 내려다본다.
+
+"새로 온 궁녀인가. 이름이?"
+
+"윤... 서연이옵니다."
+
+마상궁의 눈이 순간 번뜩인다.
+윤씨? 그 역적 윤태수의 딸인가...?`,
+                background: 'linear-gradient(to bottom, #2c3e50, #34495e)',
+                nextScene: 'first_choice'
+            },
+            first_choice: {
+                id: 'first_choice', type: 'choice', chapter: '제1장: 입궁',
+                text: `마상궁이 날카롭게 묻는다.
+
+"혹시... 역적 윤태수와 관계가 있느냐?"
+
+주변 궁녀들의 시선이 일제히 당신에게 쏠린다.
+잘못 대답하면 첫날부터 끝이다.`,
+                background: 'linear-gradient(to bottom, #2c3e50, #34495e)',
+                choices: [
+                    { text: '"그저 같은 성일 뿐입니다" (침착하게 부인)', nextScene: 'deny_calmly' },
+                    { text: '"제 아버지입니다!" (당당하게 인정)', nextScene: 'death_1' },
+                    { text: '"..." (묵묵히 고개를 숙인다)', nextScene: 'stay_silent' }
+                ]
+            },
+            deny_calmly: {
+                id: 'deny_calmly', type: 'story', chapter: '제1장: 입궁',
+                text: `"그저 흔한 성씨일 뿐이옵니다. 
+저는 청주 윤씨로, 역적과는 아무 관계가 없사옵니다."
+
+마상궁이 한참을 노려보다가 고개를 끄덕인다.
+
+"...좋다. 너는 명월전에 배치한다. 
+현비 마마를 모시거라."
+
+현비... 폐비 직전이라는 그 냉궁의 주인?`,
+                background: 'linear-gradient(to bottom, #4a4a4a, #2d2d2d)',
+                nextScene: 'cold_palace'
+            },
+            stay_silent: {
+                id: 'stay_silent', type: 'story', chapter: '제1장: 입궁',
+                text: `당신은 아무 말 없이 깊이 고개를 숙인다.
+
+마상궁이 코웃음을 친다.
+
+"말 없는 것을 보니 뭔가 숨기는 게 있군.
+좋아, 너는... 세탁방으로 가거라."
+
+최하층 배치. 하지만 살아남았다.
+때를 기다려야 한다.`,
+                background: 'linear-gradient(to bottom, #4a4a4a, #2d2d2d)',
+                nextScene: 'laundry_path'
+            },
+            death_1: {
+                id: 'death_1', type: 'death', chapter: '제1장: 입궁',
+                text: `"제 아버지입니다! 
+하지만 아버지는 억울하게 죽임을 당했습니다!"
+
+마상궁의 얼굴이 차갑게 굳는다.
+
+"역적의 딸이 궁궐에 들어오다니... 
+당장 이년을 끌어내라!"
+
+📜 결말: 역적의 죄를 뒤집어쓰고 첫날 축출됨
+
+💀 생존 일수: 0일`,
+                background: 'linear-gradient(to bottom, #8b0000, #2d0000)',
+                hint: '💡 힌트: 궁궐에서는 진실보다 생존이 먼저다. 때를 기다려라.'
+            },
+            cold_palace: {
+                id: 'cold_palace', type: 'story', chapter: '제2장: 냉궁',
+                text: `명월전.
+한때 화려했을 전각은 이제 먼지만 쌓여있다.
+
+현비 마마는 창가에 홀로 앉아 있다.
+아름답지만 눈빛이 죽어있는 여인.
+
+"새 궁녀인가... 
+이곳에 오면 누구든 불행해진다. 
+그래도 남겠느냐?"`,
+                background: 'linear-gradient(to bottom, #2d3436, #636e72)',
+                nextScene: 'cold_palace_choice'
+            },
+            cold_palace_choice: {
+                id: 'cold_palace_choice', type: 'choice', chapter: '제2장: 냉궁',
+                text: `현비의 눈에서 눈물이 흐른다.
+
+"나를 모시면 네 목숨도 위험하다.
+지금이라도 떠나거라..."
+
+어떻게 대답할 것인가?`,
+                background: 'linear-gradient(to bottom, #2d3436, #636e72)',
+                choices: [
+                    { text: '"마마를 모시겠습니다" (진심을 담아)', nextScene: 'loyal_path' },
+                    { text: '"다른 곳으로 보내주십시오" (안전을 택한다)', nextScene: 'escape_cold' },
+                    { text: '"마마께서 왜 이곳에 계신지 알고 싶습니다"', nextScene: 'ask_secret' }
+                ]
+            },
+            loyal_path: {
+                id: 'loyal_path', type: 'story', chapter: '제2장: 냉궁',
+                text: `"소녀는... 마마 곁을 지키겠습니다."
+
+현비가 놀란 눈으로 당신을 바라본다.
+그리고 희미하게 미소 짓는다.
+
+"고맙구나... 오랜만에 듣는 따뜻한 말이다."
+
+현비가 작은 비녀를 건넨다.
+"이것을 가지거라. 언젠가 네게 도움이 될 것이다."
+
+🔮 현비의 신뢰를 얻었습니다`,
+                background: 'linear-gradient(to bottom, #4a4a4a, #2d2d2d)',
+                nextScene: 'midnight_event'
+            },
+            ask_secret: {
+                id: 'ask_secret', type: 'story', chapter: '제2장: 냉궁',
+                text: `현비의 눈이 흔들린다.
+
+"...대담한 아이로구나."
+
+그녀가 목소리를 낮춘다.
+
+"나는... 황제의 비밀을 알아버렸다.
+그래서 이곳에 갇힌 것이다.
+네 아버지... 윤태수도 같은 이유로..."
+
+당신의 심장이 멈추는 것 같다.`,
+                background: 'linear-gradient(to bottom, #1a1a2e, #0f0f1a)',
+                nextScene: 'secret_revealed'
+            },
+            secret_revealed: {
+                id: 'secret_revealed', type: 'choice', chapter: '제2장: 냉궁',
+                text: `현비가 속삭인다.
+
+"황제는... 선제의 친아들이 아니다.
+이 비밀을 아는 자는 모두 죽었다.
+네 아버지도..."
+
+충격적인 진실.
+하지만 누군가 문 밖에서 엿듣고 있는 것 같다!`,
+                background: 'linear-gradient(to bottom, #1a1a2e, #0f0f1a)',
+                choices: [
+                    { text: '"쉿! 누군가 있습니다!" (경고한다)', nextScene: 'warn_success' },
+                    { text: '"더 자세히 말씀해주십시오!" (계속 묻는다)', nextScene: 'death_2' },
+                    { text: '재빨리 촛불을 꺼버린다', nextScene: 'clever_move' }
+                ]
+            },
+            warn_success: {
+                id: 'warn_success', type: 'story', chapter: '제2장: 냉궁',
+                text: `당신의 경고에 현비가 재빨리 입을 다문다.
+
+문이 열리고 검은 옷의 내시가 들어온다.
+황제의 밀정, 조내관이다.
+
+"밤이 깊었군요, 현비 마마. 
+무슨 이야기를 나누고 계셨습니까?"
+
+현비가 태연하게 답한다.
+"그저 옛 시를 읊고 있었을 뿐이다."`,
+                background: 'linear-gradient(to bottom, #2d3436, #636e72)',
+                nextScene: 'spy_encounter'
+            },
+            clever_move: {
+                id: 'clever_move', type: 'story', chapter: '제2장: 냉궁',
+                text: `순간적으로 촛불을 꺼버린다.
+암흑 속에서 현비의 손을 잡아 다른 방으로 이동시킨다.
+
+문이 열리는 소리.
+"...아무도 없군."
+
+밀정이 물러간 후, 현비가 당신을 경이롭게 바라본다.
+
+"대단한 아이로구나... 
+너라면 정말 해낼 수 있을지도 모르겠다."
+
+🌟 현비의 깊은 신뢰를 얻었습니다`,
+                background: 'linear-gradient(to bottom, #2d3436, #636e72)',
+                nextScene: 'final_choice'
+            },
+            death_2: {
+                id: 'death_2', type: 'death', chapter: '제2장: 냉궁',
+                text: `"더 말씀해주십시오! 아버지는 어떻게--"
+
+그 순간, 문이 벌컥 열린다.
+
+검은 옷의 남자들이 들이닥친다.
+"역모를 꾀하는 자들을 발견했다!"
+
+📜 결말: 밀정에게 발각되어 역모죄로 처형됨
+
+💀 생존 일수: 3일`,
+                background: 'linear-gradient(to bottom, #8b0000, #2d0000)',
+                hint: '💡 힌트: 위험을 감지했다면 먼저 안전을 확보해야 한다.'
+            },
+            escape_cold: {
+                id: 'escape_cold', type: 'story', chapter: '제2장: 냉궁',
+                text: `"죄송합니다, 마마. 
+저는... 다른 곳에서 일하고 싶습니다."
+
+현비의 눈빛이 차갑게 식는다.
+
+"그래... 현명한 선택이다. 가거라."
+
+당신은 명월전을 떠나 다른 전각으로 배치된다.
+하지만 유일한 단서를 놓쳤다.`,
+                background: 'linear-gradient(to bottom, #4a4a4a, #2d2d2d)',
+                nextScene: 'normal_ending'
+            },
+            normal_ending: {
+                id: 'normal_ending', type: 'ending', endingType: 'normal', chapter: '엔딩',
+                text: `📜 평범한 결말
+
+당신은 평범한 궁녀로 살아남았다.
+10년 후, 어느 날 현비가 의문의 죽음을 맞이했다는 소식을 듣는다.
+
+아버지의 진실은 영영 묻혔고,
+당신은 그저 평범하게 늙어갔다.
+
+"안전한 선택이 항상 최선은 아니었다..."
+
+⭐ 생존 엔딩 (노말)`,
+                background: 'linear-gradient(to bottom, #4a4a4a, #636e72)'
+            },
+            spy_encounter: {
+                id: 'spy_encounter', type: 'story', chapter: '제2장: 냉궁',
+                text: `조내관이 날카로운 눈으로 당신을 훑어본다.
+
+"너... 새로 온 궁녀지? 
+이름이 뭐라고 했더라..."
+
+현비가 먼저 나선다.
+"내 궁녀에게 함부로 말하지 마라. 
+아직 나는 비의 위치에 있다."
+
+조내관이 씩 웃으며 물러난다.
+"...예, 마마."`,
+                background: 'linear-gradient(to bottom, #1a1a2e, #16213e)',
+                nextScene: 'final_choice'
+            },
+            final_choice: {
+                id: 'final_choice', type: 'choice', chapter: '제3장: 연회',
+                text: `밤이 깊었다.
+현비가 당신에게 밀서를 건넨다.
+
+"내일 황제의 생신 연회가 열린다.
+이 밀서를 태자에게 전달하면... 
+모든 것이 밝혀질 것이다.
+
+하지만 위험하다. 
+발각되면 넌 죽는다."
+
+어떻게 하겠는가?`,
+                background: 'linear-gradient(to bottom, #0f0f1a, #000000)',
+                choices: [
+                    { text: '밀서를 받아들인다 (위험을 감수)', nextScene: 'accept_mission' },
+                    { text: '"할 수 없습니다..." (거절한다)', nextScene: 'refuse_mission' },
+                    { text: '"다른 방법은 없습니까?"', nextScene: 'alternative_path' }
+                ]
+            },
+            accept_mission: {
+                id: 'accept_mission', type: 'story', chapter: '제3장: 연회',
+                text: `당신은 밀서를 품에 넣는다.
+
+"반드시... 아버지의 억울함을 밝히겠습니다."
+
+현비가 눈물을 흘린다.
+"고맙다... 그리고 미안하다."
+
+다음 날, 연회장.
+화려한 연회 속에서 당신은 태자를 찾는다.`,
+                background: 'linear-gradient(to bottom, #ffd700, #b8860b)',
+                nextScene: 'banquet_scene'
+            },
+            banquet_scene: {
+                id: 'banquet_scene', type: 'choice', chapter: '제3장: 연회',
+                text: `연회장은 화려하지만 위험이 도사리고 있다.
+
+태자가 저 멀리 보인다.
+하지만 조내관도 주변을 감시하고 있다!
+
+밀서를 전달할 기회는 지금뿐.
+어떻게 접근할 것인가?`,
+                background: 'linear-gradient(to bottom, #ffd700, #8b4513)',
+                choices: [
+                    { text: '정면으로 태자에게 다가간다', nextScene: 'death_3' },
+                    { text: '술을 따르는 척하며 몰래 전달한다', nextScene: 'success_deliver' },
+                    { text: '먼저 조내관의 주의를 딴 데로 돌린다', nextScene: 'distract_spy' }
+                ]
+            },
+            death_3: {
+                id: 'death_3', type: 'death', chapter: '제3장: 연회',
+                text: `당신이 태자에게 다가가는 순간,
+조내관이 당신을 가로막는다.
+
+"이것이 뭐냐!"
+밀서가 발각되고 말았다.
+
+"역모다! 이년을 잡아라!"
+
+📜 결말: 밀서가 발각되어 참수형에 처해짐
+
+💀 생존 일수: 7일`,
+                background: 'linear-gradient(to bottom, #8b0000, #2d0000)',
+                hint: '💡 힌트: 감시의 눈을 피해 은밀하게 행동해야 한다.'
+            },
+            distract_spy: {
+                id: 'distract_spy', type: 'story', chapter: '제3장: 연회',
+                text: `당신은 일부러 술상을 쓰러뜨린다.
+"앗, 죄송합니다!"
+
+조내관의 시선이 그쪽으로 쏠린 사이,
+당신은 재빨리 태자에게 다가간다.
+
+"태자 전하, 이것을..."
+
+태자가 놀란 눈으로 밀서를 받아든다.`,
+                background: 'linear-gradient(to bottom, #ffd700, #8b4513)',
+                nextScene: 'prince_reads'
+            },
+            success_deliver: {
+                id: 'success_deliver', type: 'story', chapter: '제3장: 연회',
+                text: `술잔을 들고 자연스럽게 태자에게 다가간다.
+
+"전하, 술을 올리옵니다..."
+
+술잔 아래 숨긴 밀서를 슬쩍 전달한다.
+태자의 눈이 크게 뜨인다.
+
+작은 고개짓. 알았다는 신호다.`,
+                background: 'linear-gradient(to bottom, #ffd700, #8b4513)',
+                nextScene: 'prince_reads'
+            },
+            prince_reads: {
+                id: 'prince_reads', type: 'story', chapter: '제3장: 연회',
+                text: `태자가 밀서를 읽는다.
+그의 얼굴이 점점 굳어간다.
+
+잠시 후, 태자가 갑자기 일어선다.
+
+"아버님! 드릴 말씀이 있사옵니다!"
+
+연회장이 술렁인다.
+운명의 순간이 다가온다...`,
+                background: 'linear-gradient(to bottom, #ffd700, #8b4513)',
+                nextScene: 'climax'
+            },
+            climax: {
+                id: 'climax', type: 'story', chapter: '제4장: 진실',
+                text: `태자가 황제 앞에 무릎을 꿇는다.
+
+"아버님, 5년 전 역적으로 몰린 윤태수...
+그는 무고했습니다!"
+
+황제의 얼굴이 창백해진다.
+조내관이 황급히 도망치려 한다.
+
+"저자를 잡아라!"
+
+마침내... 진실이 밝혀지려 한다.`,
+                background: 'linear-gradient(to bottom, #ffd700, #ffffff)',
+                nextScene: 'true_ending'
+            },
+            true_ending: {
+                id: 'true_ending', type: 'ending', endingType: 'true', chapter: '진 엔딩',
+                text: `🏆 진 엔딩: 여명이 밝다
+
+아버지 윤태수의 누명이 벗겨졌다.
+조내관과 그 배후세력은 모두 처벌받았다.
+
+현비는 복위되어 다시 황제의 총애를 받았고,
+당신은 현비의 측근으로서 승승장구했다.
+
+"아버지... 드디어 해냈어요."
+
+10년 후, 당신은 궁의 최고 상궁이 되었다.
+한때 모든 것을 잃었던 소녀가
+이제는 궁궐의 실세가 된 것이다.
+
+⭐⭐⭐ TRUE ENDING ⭐⭐⭐`,
+                background: 'linear-gradient(to bottom, #ffd700, #ff6b6b)'
+            },
+            refuse_mission: {
+                id: 'refuse_mission', type: 'ending', endingType: 'bad', chapter: '엔딩',
+                text: `📜 안전한 결말
+
+"죄송합니다... 저는 할 수 없습니다."
+
+현비가 슬프게 웃는다.
+"...그래, 네 목숨은 네 것이니까."
+
+당신은 살아남았지만,
+아버지의 진실은 영영 묻혔다.
+
+현비는 1년 후 의문의 병으로 세상을 떠났고,
+당신은 평생 그 죄책감을 안고 살았다.
+
+⭐ 생존 엔딩 (배드)`,
+                background: 'linear-gradient(to bottom, #4a4a4a, #2d2d2d)'
+            },
+            alternative_path: {
+                id: 'alternative_path', type: 'story', chapter: '제5장: 새로운 길', season: 2,
+                text: `"다른 방법... 더 안전한 방법은 없습니까?"
+
+현비가 잠시 생각에 잠긴다.
+
+"...한 가지 방법이 있다.
+황후 마마께 도움을 청하는 것이다.
+황후는 황제의 비밀을 이미 알고 있다.
+하지만 위험하다... 황후는 누구의 편도 아니다."
+
+더 험난한 길이 시작된다.`,
+                background: 'linear-gradient(to bottom, #1a1a2e, #0f0f1a)',
+                nextScene: 's2_empress_palace'
+            },
+            s2_empress_palace: {
+                id: 's2_empress_palace', type: 'story', chapter: '제5장: 새로운 길', season: 2,
+                text: `정화궁.
+황후의 거처는 냉궁과는 비교할 수 없이 화려하다.
+
+하지만 당신이 문 앞에 도착했을 때,
+한 남자가 급히 나오다 당신과 부딪힌다.
+
+"죄송합..."
+
+잠깐, 이 남자는... 
+황제를 호위하는 금위군 부장, 진현!
+
+그의 검은 눈동자가 당신을 뚫어지게 바라본다.`,
+                background: 'linear-gradient(to bottom, #4a0080, #1a0030)',
+                nextScene: 's2_meet_jinxuan'
+            },
+            s2_meet_jinxuan: {
+                id: 's2_meet_jinxuan', type: 'choice', chapter: '제5장: 새로운 길', season: 2,
+                text: `진현이 당신의 손목을 붙잡는다.
+
+"잠깐. 넌... 명월전 궁녀지?"
+
+그의 눈빛이 날카롭다.
+분명 당신을 의심하고 있다.
+
+하지만 어딘가 복잡한 감정도 담겨있는 것 같다.
+
+어떻게 대응할 것인가?`,
+                background: 'linear-gradient(to bottom, #4a0080, #1a0030)',
+                choices: [
+                    { text: '"손을 놓으시오!" (강하게 거부)', nextScene: 's2_resist' },
+                    { text: '"저를 어찌 아시나요?" (침착하게 질문)', nextScene: 's2_calm_response' },
+                    { text: '(눈을 피하며) "...길을 잃었습니다"', nextScene: 's2_lie' }
+                ]
+            },
+            s2_resist: {
+                id: 's2_resist', type: 'story', chapter: '제5장: 새로운 길', season: 2,
+                text: `"손을 놓으시오!"
+
+당신의 단호한 목소리에 진현이 잠시 놀란다.
+그리고 묘하게 웃는다.
+
+"대담한 여자로군. 
+냉궁 궁녀치고는..."
+
+그가 손을 놓으며 속삭인다.
+"조심해. 이 궁에서 황후를 만나려는 자는... 
+대부분 돌아오지 못했다."
+
+경고인가, 걱정인가?`,
+                background: 'linear-gradient(to bottom, #4a0080, #1a0030)',
+                nextScene: 's2_empress_meet'
+            },
+            s2_calm_response: {
+                id: 's2_calm_response', type: 'story', chapter: '제5장: 새로운 길', season: 2,
+                text: `"저를 어찌 아시나요?"
+
+진현의 눈빛이 흔들린다.
+
+"...5년 전. 역적 윤태수가 끌려갈 때,
+한 소녀가 아버지를 붙잡고 울고 있었다.
+나는 그날을 기억한다."
+
+당신의 심장이 멈추는 것 같다.
+
+"그 소녀가... 너였군."
+
+🔮 진현과의 인연이 시작됩니다`,
+                background: 'linear-gradient(to bottom, #4a0080, #1a0030)',
+                nextScene: 's2_empress_meet'
+            },
+            s2_lie: {
+                id: 's2_lie', type: 'death', chapter: '제5장: 새로운 길', season: 2,
+                text: `"길을 잃었습니다..."
+
+진현의 눈이 차갑게 빛난다.
+
+"거짓말이군. 
+정화궁에 길을 잃고 올 궁녀는 없다."
+
+그가 칼자루에 손을 얹는다.
+"수상한 자는 즉시 체포하라는 명이 있다."
+
+📜 결말: 수상한 행동으로 투옥됨
+
+💀 생존 일수: 10일`,
+                background: 'linear-gradient(to bottom, #8b0000, #2d0000)',
+                hint: '💡 힌트: 금위군을 속이려 하지 마라. 그들은 거짓말을 꿰뚫어본다.'
+            },
+            s2_empress_meet: {
+                id: 's2_empress_meet', type: 'story', chapter: '제6장: 황후', season: 2,
+                text: `정화궁 내전.
+
+황후가 거울 앞에 앉아 있다.
+30대 중반의 여인. 아름답지만 눈빛이 서늘하다.
+
+"현비가 보낸 아이가 너로구나."
+
+당신은 몸을 굽힌다.
+"황후 마마, 도움을 청하러 왔사옵니다."
+
+황후가 차를 한 모금 마신다.
+"도움? 그 대가로 네가 줄 수 있는 것은?"`,
+                background: 'linear-gradient(to bottom, #4a0080, #2d0050)',
+                nextScene: 's2_empress_deal'
+            },
+            s2_empress_deal: {
+                id: 's2_empress_deal', type: 'choice', chapter: '제6장: 황후', season: 2,
+                text: `황후가 날카롭게 물어본다.
+
+"나는 자선사업가가 아니다.
+네가 원하는 것을 얻으려면... 
+무언가를 바쳐야 한다."
+
+그녀의 눈이 빛난다.
+"내 밀정이 되어라.
+후궁들의 비밀을 캐서 나에게 보고해라.
+그러면 너를 도와주마."
+
+어떻게 대답할 것인가?`,
+                background: 'linear-gradient(to bottom, #4a0080, #2d0050)',
+                choices: [
+                    { text: '"알겠습니다" (황후의 밀정이 된다)', nextScene: 's2_become_spy' },
+                    { text: '"현비 마마는 제외해주십시오"', nextScene: 's2_negotiate' },
+                    { text: '"그런 일은 할 수 없습니다" (거절)', nextScene: 's2_refuse_empress' }
+                ]
+            },
+            s2_become_spy: {
+                id: 's2_become_spy', type: 'story', chapter: '제6장: 황후', season: 2,
+                text: `"알겠습니다, 마마."
+
+황후가 만족스럽게 미소 짓는다.
+
+"좋은 선택이다. 
+앞으로 네 이름은 '란아'다.
+나의 암영..."
+
+그날부터 당신은 이중생활을 시작한다.
+낮에는 현비의 궁녀, 밤에는 황후의 밀정.
+
+🎭 황후의 밀정이 되었습니다`,
+                background: 'linear-gradient(to bottom, #2d0050, #0f0020)',
+                nextScene: 's2_spy_mission'
+            },
+            s2_negotiate: {
+                id: 's2_negotiate', type: 'story', chapter: '제6장: 황후', season: 2,
+                text: `"현비 마마만은... 제외해주십시오."
+
+황후가 눈썹을 치켜올린다.
+
+"의리가 있군. 
+좋다. 현비는 건드리지 않겠다.
+대신... 양귀비를 감시해라.
+그녀가 황제에게 무슨 약을 먹이는지 알아내라."
+
+양귀비... 황제의 총애를 한 몸에 받는 여인.
+
+🎭 황후의 밀정이 되었습니다 (조건부)`,
+                background: 'linear-gradient(to bottom, #2d0050, #0f0020)',
+                nextScene: 's2_spy_mission'
+            },
+            s2_refuse_empress: {
+                id: 's2_refuse_empress', type: 'choice', chapter: '제6장: 황후', season: 2,
+                text: `"그런 일은 할 수 없습니다."
+
+황후의 표정이 싸늘해진다.
+
+"거절하겠다는 거냐?
+내 제안을 거절하고 이 궁을 무사히 나갈 수 있을 것 같으냐?"
+
+긴장이 감돈다.
+황후의 눈이 위험하게 빛난다.
+
+하지만 그때, 문이 열린다.`,
+                background: 'linear-gradient(to bottom, #4a0080, #2d0050)',
+                choices: [
+                    { text: '(누가 들어오는지 확인한다)', nextScene: 's2_jinxuan_saves' },
+                    { text: '"생각을 바꾸겠습니다..." (굴복)', nextScene: 's2_become_spy' }
+                ]
+            },
+            s2_jinxuan_saves: {
+                id: 's2_jinxuan_saves', type: 'story', chapter: '제6장: 황후', season: 2,
+                text: `문이 열리고 진현이 들어온다.
+
+"황후 마마, 황제 폐하께서 부르십니다."
+
+황후가 표정을 바꾼다.
+"...알겠다."
+
+그녀가 나가기 전 당신에게 속삭인다.
+"다음에는 이렇게 쉽게 보내주지 않겠다."
+
+진현이 당신을 데리고 나온다.
+"바보 같은 여자. 황후를 거절하다니."
+
+💫 진현에게 구출되었습니다`,
+                background: 'linear-gradient(to bottom, #4a0080, #2d0050)',
+                nextScene: 's2_jinxuan_talk'
+            },
+            s2_jinxuan_talk: {
+                id: 's2_jinxuan_talk', type: 'choice', chapter: '제7장: 금위군', season: 2,
+                text: `정화궁을 빠져나온 후.
+진현이 발걸음을 멈춘다.
+
+"왜 황후를 거절했지?
+밀정이 되면 네 목적을 이룰 수 있었을 텐데."
+
+달빛 아래 그의 얼굴이 보인다.
+차갑던 눈에 어떤 감정이 스친다.
+
+"너는... 대체 뭘 원하는 거야?"`,
+                background: 'linear-gradient(to bottom, #1a1a3e, #0a0a1e)',
+                choices: [
+                    { text: '"아버지의 명예를 되찾고 싶습니다"', nextScene: 's2_truth_to_jinxuan' },
+                    { text: '"당신은 왜 저를 도왔나요?"', nextScene: 's2_ask_jinxuan' },
+                    { text: '(묵묵히 걸어간다)', nextScene: 's2_silent_walk' }
+                ]
+            },
+            s2_truth_to_jinxuan: {
+                id: 's2_truth_to_jinxuan', type: 'story', chapter: '제7장: 금위군', season: 2,
+                text: `"아버지의 명예를 되찾고 싶습니다.
+아버지는 역적이 아닙니다."
+
+진현이 한참을 침묵한다.
+
+"...알고 있다."
+
+당신이 놀라서 그를 바라본다.
+
+"나도 조사하고 있었다. 
+5년 전 사건... 뭔가 이상했다.
+윤태수는 누군가에게 누명을 썼다."
+
+💎 진현이 아군임을 알게 되었습니다`,
+                background: 'linear-gradient(to bottom, #1a1a3e, #0a0a1e)',
+                nextScene: 's2_alliance'
+            },
+            s2_ask_jinxuan: {
+                id: 's2_ask_jinxuan', type: 'story', chapter: '제7장: 금위군', season: 2,
+                text: `"당신은 왜 저를 도왔나요?"
+
+진현이 멈춘다.
+달빛이 그의 얼굴을 비춘다.
+
+"...5년 전, 네 아버지가 끌려갈 때.
+네가 울면서 아버지를 붙잡고 놓지 않았지.
+결국 금위군이 너를 떼어놓았다."
+
+그의 눈빛이 흔들린다.
+"그 금위군이... 나였다."
+
+💔 진현의 과거를 알게 되었습니다`,
+                background: 'linear-gradient(to bottom, #1a1a3e, #0a0a1e)',
+                nextScene: 's2_alliance'
+            },
+            s2_silent_walk: {
+                id: 's2_silent_walk', type: 'story', chapter: '제7장: 금위군', season: 2,
+                text: `당신은 묵묵히 걸어간다.
+
+진현이 한숨을 쉰다.
+"고집스러운 여자군."
+
+하지만 그가 당신을 따라온다.
+명월전까지 호위하는 것처럼.
+
+헤어지기 전, 그가 말한다.
+"조심해. 이 궁에서 혼자 살아남기는 어렵다.
+...도움이 필요하면, 나를 찾아라."
+
+🌙 진현의 호의를 얻었습니다`,
+                background: 'linear-gradient(to bottom, #1a1a3e, #0a0a1e)',
+                nextScene: 's2_alliance'
+            },
+            s2_spy_mission: {
+                id: 's2_spy_mission', type: 'story', chapter: '제7장: 밀정', season: 2,
+                text: `며칠 후.
+황후의 첫 번째 임무가 내려왔다.
+
+"양귀비의 침전에 잠입하여
+그녀가 황제에게 먹이는 약의 정체를 알아내라."
+
+양귀비의 침전, 연화궁.
+경비가 삼엄하다.
+
+어떻게 접근할 것인가?`,
+                background: 'linear-gradient(to bottom, #2d0050, #0f0020)',
+                nextScene: 's2_infiltrate_choice'
+            },
+            s2_infiltrate_choice: {
+                id: 's2_infiltrate_choice', type: 'choice', chapter: '제7장: 밀정', season: 2,
+                text: `연화궁 앞.
+경비병이 순찰을 돌고 있다.
+
+당신에게는 세 가지 방법이 있다.`,
+                background: 'linear-gradient(to bottom, #2d0050, #0f0020)',
+                choices: [
+                    { text: '청소 궁녀로 위장해 들어간다', nextScene: 's2_disguise_entry' },
+                    { text: '밤에 담을 넘어 잠입한다', nextScene: 's2_night_infiltrate' },
+                    { text: '양귀비의 시녀를 매수한다', nextScene: 's2_bribe_maid' }
+                ]
+            },
+            s2_disguise_entry: {
+                id: 's2_disguise_entry', type: 'story', chapter: '제7장: 밀정', season: 2,
+                text: `청소 도구를 들고 당당하게 걸어 들어간다.
+
+"연화궁 청소 왔습니다."
+
+경비가 당신을 흘깃 보더니 길을 비켜준다.
+
+내전으로 들어가자 화려한 방이 펼쳐진다.
+그리고 테이블 위에... 수상한 약병들이 보인다!
+
+서랍을 뒤지자, 비밀 서신도 발견했다.
+
+🔍 증거를 발견했습니다`,
+                background: 'linear-gradient(to bottom, #4a0080, #2d0050)',
+                nextScene: 's2_discover_truth'
+            },
+            s2_night_infiltrate: {
+                id: 's2_night_infiltrate', type: 'death', chapter: '제7장: 밀정', season: 2,
+                text: `한밤중, 담을 넘는다.
+
+하지만 발이 미끄러지고...
+
+"거기 누구냐!"
+
+횃불이 켜지고, 경비병들이 몰려온다.
+도망칠 곳이 없다.
+
+"침입자다! 잡아라!"
+
+📜 결말: 침입죄로 체포되어 처형됨
+
+💀 생존 일수: 15일`,
+                background: 'linear-gradient(to bottom, #8b0000, #2d0000)',
+                hint: '💡 힌트: 정면돌파가 때로는 은밀한 침입보다 안전하다.'
+            },
+            s2_bribe_maid: {
+                id: 's2_bribe_maid', type: 'story', chapter: '제7장: 밀정', season: 2,
+                text: `양귀비의 시녀 소옥을 찾아간다.
+
+"소옥 언니, 이것 좀 봐요..."
+
+은자를 건네자 그녀의 눈이 반짝인다.
+
+"뭘 알고 싶은데?"
+
+"양귀비 마마께서 황제께 드리는 약... 
+그게 뭔지 알고 싶어요."
+
+소옥이 주변을 살피며 속삭인다.
+"그건... 최음제야. 황제를 조종하려고..."
+
+🔍 정보를 얻었습니다`,
+                background: 'linear-gradient(to bottom, #4a0080, #2d0050)',
+                nextScene: 's2_discover_truth'
+            },
+            s2_discover_truth: {
+                id: 's2_discover_truth', type: 'story', chapter: '제8장: 음모', season: 2,
+                text: `황후에게 보고한다.
+
+"양귀비가 황제께 최음제를 먹이고 있습니다.
+그리고... 이 서신을 발견했습니다."
+
+황후가 서신을 읽고 눈이 커진다.
+
+"이건... 양귀비가 조내관과 내통한 증거!
+둘이 황제를 독살하려는 계획이었어!"
+
+당신의 손이 떨린다.
+조내관... 아버지를 모함한 자!`,
+                background: 'linear-gradient(to bottom, #4a0080, #2d0050)',
+                nextScene: 's2_final_plan'
+            },
+            s2_alliance: {
+                id: 's2_alliance', type: 'story', chapter: '제8장: 동맹', season: 2,
+                text: `진현과 비밀리에 만난다.
+
+"조내관이 배후라는 증거를 찾았다.
+하지만 그를 쓰러뜨리려면 더 확실한 증거가 필요하다."
+
+진현이 지도를 펼친다.
+"내일 밤, 조내관이 비밀 장소에서 
+누군가를 만난다는 정보가 있다.
+직접 확인하러 가자."
+
+둘이서 움직이는 것은 위험하다.
+하지만 이것이 마지막 기회일지도...`,
+                background: 'linear-gradient(to bottom, #1a1a3e, #0a0a1e)',
+                nextScene: 's2_final_plan'
+            },
+            s2_final_plan: {
+                id: 's2_final_plan', type: 'choice', chapter: '제9장: 최후의 선택', season: 2,
+                text: `결정적인 밤이 왔다.
+
+조내관을 무너뜨릴 증거를 확보해야 한다.
+하지만 방법은 여러 가지...
+
+어떻게 행동할 것인가?`,
+                background: 'linear-gradient(to bottom, #0f0f1a, #000000)',
+                choices: [
+                    { text: '황후의 힘을 빌린다 (정치적 해결)', nextScene: 's2_political_ending' },
+                    { text: '진현과 함께 직접 잠입한다 (행동파)', nextScene: 's2_action_ending' },
+                    { text: '태자에게 모든 증거를 전달한다', nextScene: 's2_prince_ending' }
+                ]
+            },
+            s2_political_ending: {
+                id: 's2_political_ending', type: 'ending', endingType: 'true2', chapter: '진 엔딩 2-A', season: 2,
+                text: `🏆 진 엔딩 2-A: 궁중의 그림자
+
+황후의 정치력으로 조내관은 파멸했다.
+양귀비는 폐위되어 냉궁에 갇혔다.
+
+아버지의 명예가 회복되었다.
+
+10년 후, 당신은 황후의 오른팔이 되었다.
+권력의 정점에 서서 궁궐을 움직이는 그림자.
+
+"힘으로 얻은 것은, 힘으로 지켜야 한다..."
+
+⭐⭐⭐ 권력 엔딩 ⭐⭐⭐`,
+                background: 'linear-gradient(to bottom, #4a0080, #ffd700)'
+            },
+            s2_action_ending: {
+                id: 's2_action_ending', type: 'ending', endingType: 'true2', chapter: '진 엔딩 2-B', season: 2,
+                text: `🏆 진 엔딩 2-B: 함께 걷는 길
+
+진현과 함께 조내관의 비밀 회동을 급습했다.
+치열한 격투 끝에 결정적인 증거를 확보!
+
+조내관은 역적으로 처형되었고,
+아버지의 명예가 회복되었다.
+
+진현이 당신의 손을 잡았다.
+"나와 함께... 새로운 삶을 시작하지 않겠나?"
+
+5년 후, 당신은 평온한 삶을 살고 있다.
+
+"아버지, 드디어... 행복해졌어요."
+
+⭐⭐⭐ 로맨스 엔딩 ⭐⭐⭐`,
+                background: 'linear-gradient(to bottom, #ff6b6b, #ffd700)'
+            },
+            s2_prince_ending: {
+                id: 's2_prince_ending', type: 'ending', endingType: 'true2', chapter: '진 엔딩 2-C', season: 2,
+                text: `🏆 진 엔딩 2-C: 정의의 빛
+
+태자에게 모든 증거를 전달했다.
+조내관은 대역죄로 처형되었고,
+아버지의 명예가 회복되었다.
+
+태자가 당신을 불러들인다.
+"네 용기가 이 나라를 구했다."
+
+"아버지의 무덤에 비석을 세워주십시오.
+'충신 윤태수'라고..."
+
+20년 후, 당신은 궁의 최고 상궁이 되었다.
+
+⭐⭐⭐ 정의 엔딩 ⭐⭐⭐`,
+                background: 'linear-gradient(to bottom, #ffd700, #ffffff)'
+            },
+            laundry_path: {
+                id: 'laundry_path', type: 'story', chapter: '제2장: 세탁방',
+                text: `세탁방.
+뜨거운 물과 무거운 빨래 더미.
+
+하지만 여기서 당신은 중요한 것을 발견한다.
+피 묻은 옷... 현비 마마의 것이다.
+
+"이건... 뭐지?"`,
+                background: 'linear-gradient(to bottom, #4a4a4a, #2d2d2d)',
+                nextScene: 'laundry_choice'
+            },
+            laundry_choice: {
+                id: 'laundry_choice', type: 'choice', chapter: '제2장: 세탁방',
+                text: `피 묻은 옷을 손에 들고 고민한다.
+
+이것은 분명 무언가의 증거다.
+어떻게 할 것인가?`,
+                background: 'linear-gradient(to bottom, #4a4a4a, #2d2d2d)',
+                choices: [
+                    { text: '몰래 숨겨둔다 (증거 확보)', nextScene: 'hide_evidence' },
+                    { text: '상궁에게 보고한다', nextScene: 'death_4' },
+                    { text: '그냥 빨아버린다 (모른 척)', nextScene: 'normal_ending' }
+                ]
+            },
+            hide_evidence: {
+                id: 'hide_evidence', type: 'story', chapter: '제2장: 세탁방',
+                text: `당신은 피 묻은 옷의 일부를 몰래 숨긴다.
+
+그날 밤, 현비 마마가 몰래 세탁방을 찾아온다.
+
+"네가... 그 옷을 본 아이로구나."
+
+당신은 조용히 고개를 끄덕인다.
+
+"나를 따라오거라. 
+너에게 모든 것을 말해주마."`,
+                background: 'linear-gradient(to bottom, #1a1a2e, #0f0f1a)',
+                nextScene: 'secret_revealed'
+            },
+            death_4: {
+                id: 'death_4', type: 'death', chapter: '제2장: 세탁방',
+                text: `"상궁님! 이상한 것을 발견했습니다!"
+
+마상궁의 눈이 번뜩인다.
+
+하지만 그녀는 당신을 도와주는 대신...
+조내관에게 당신을 넘긴다.
+
+"쓸데없는 것을 본 눈은 필요 없지."
+
+📜 결말: 비밀을 알아버린 죄로 영영 사라짐
+
+💀 생존 일수: 1일`,
+                background: 'linear-gradient(to bottom, #8b0000, #2d0000)',
+                hint: '💡 힌트: 이 궁에서 믿을 수 있는 사람은 극히 드물다.'
+            },
+            midnight_event: {
+                id: 'midnight_event', type: 'story', chapter: '제3장: 자객',
+                text: `한밤중.
+이상한 소리에 눈을 뜬다.
+
+누군가 현비의 방에 몰래 들어가고 있다!
+검은 그림자... 암살자인가?`,
+                background: 'linear-gradient(to bottom, #0f0f1a, #000000)',
+                nextScene: 'midnight_choice'
+            },
+            midnight_choice: {
+                id: 'midnight_choice', type: 'choice', chapter: '제3장: 자객',
+                text: `암살자가 현비를 향해 칼을 들어올린다!
+
+순간적으로 판단해야 한다!`,
+                background: 'linear-gradient(to bottom, #0f0f1a, #000000)',
+                choices: [
+                    { text: '"마마, 위험합니다!" (소리친다)', nextScene: 'shout_warning' },
+                    { text: '몸을 던져 암살자를 막는다', nextScene: 'heroic_save' },
+                    { text: '도망쳐서 호위를 부른다', nextScene: 'call_guards' }
+                ]
+            },
+            shout_warning: {
+                id: 'shout_warning', type: 'story', chapter: '제3장: 자객',
+                text: `"마마, 위험합니다!!"
+
+당신의 외침에 현비가 눈을 뜬다.
+암살자가 당황해 도망친다.
+
+하지만 당신의 얼굴을 보았다.
+이제 당신도 표적이 되었다.`,
+                background: 'linear-gradient(to bottom, #1a1a2e, #0f0f1a)',
+                nextScene: 'secret_revealed'
+            },
+            heroic_save: {
+                id: 'heroic_save', type: 'story', chapter: '제3장: 자객',
+                text: `당신은 몸을 던져 암살자의 칼을 막는다!
+
+어깨에 칼이 스친다. 피가 흐른다.
+하지만 현비는 무사하다.
+
+"이년이...!"
+암살자가 당황해 도망친다.
+
+현비가 당신을 부축하며 눈물을 흘린다.
+"너... 왜 그런 짓을..."
+
+🌟 현비의 절대적 신뢰를 얻었습니다`,
+                background: 'linear-gradient(to bottom, #1a1a2e, #0f0f1a)',
+                nextScene: 'final_choice'
+            },
+            call_guards: {
+                id: 'call_guards', type: 'death', chapter: '제3장: 자객',
+                text: `호위를 부르러 달려간다.
+하지만 호위가 도착했을 때...
+
+현비는 이미 차가운 시신이 되어 있었다.
+
+"이 궁녀가 마마를 내버려두고 도망쳤다!
+분명 공범이다!"
+
+📜 결말: 현비 암살의 공범으로 처형됨
+
+💀 생존 일수: 5일`,
+                background: 'linear-gradient(to bottom, #8b0000, #2d0000)',
+                hint: '💡 힌트: 때로는 직접 행동하는 것이 답이다.'
+            }
+        };
+
+        function PalaceIntrigueGame() {
+            const [currentScene, setCurrentScene] = useState('intro');
+            const [deathCount, setDeathCount] = useState(0);
+            const [history, setHistory] = useState([]);
+            const [showStats, setShowStats] = useState(false);
+            const [fadeIn, setFadeIn] = useState(true);
+            const [achievements, setAchievements] = useState([]);
+            const [showAchievement, setShowAchievement] = useState(null);
+
+            const scene = SCENES[currentScene];
+
+            useEffect(() => {
+                setFadeIn(false);
+                const timer = setTimeout(() => setFadeIn(true), 50);
+                return () => clearTimeout(timer);
+            }, [currentScene]);
+
+            const checkAchievement = (sceneId) => {
+                const newAchievements = [...achievements];
+                if (sceneId === 'true_ending' && !achievements.includes('first_clear')) {
+                    newAchievements.push('first_clear');
+                    setShowAchievement({ name: '첫 번째 승리', desc: '시즌1 클리어!' });
+                }
+                if (sceneId === 's2_action_ending' && !achievements.includes('romance')) {
+                    newAchievements.push('romance');
+                    setShowAchievement({ name: '진정한 사랑', desc: '로맨스 엔딩!' });
+                }
+                if (deathCount >= 5 && !achievements.includes('survivor')) {
+                    newAchievements.push('survivor');
+                    setShowAchievement({ name: '불굴의 의지', desc: '5번 죽어도 포기 안함!' });
+                }
+                setAchievements(newAchievements);
+            };
+
+            useEffect(() => {
+                if (showAchievement) {
+                    const timer = setTimeout(() => setShowAchievement(null), 3000);
+                    return () => clearTimeout(timer);
+                }
+            }, [showAchievement]);
+
+            const handleChoice = (nextScene) => {
+                setHistory([...history, currentScene]);
+                if (SCENES[nextScene].type === 'death') setDeathCount(deathCount + 1);
+                checkAchievement(nextScene);
+                setCurrentScene(nextScene);
+            };
+
+            const handleContinue = () => {
+                if (scene.nextScene) {
+                    setHistory([...history, currentScene]);
+                    checkAchievement(scene.nextScene);
+                    setCurrentScene(scene.nextScene);
+                }
+            };
+
+            const handleRetry = () => {
+                if (history.length > 0) {
+                    setHistory(history.slice(0, -1));
+                    setCurrentScene(history[history.length - 1]);
+                }
+            };
+
+            const handleRestart = () => {
+                setCurrentScene('intro');
+                setHistory([]);
+                setDeathCount(0);
+            };
+
+            const getEndingStars = () => {
+                if (!scene.endingType) return '';
+                if (scene.endingType.includes('true')) return '⭐⭐⭐';
+                if (scene.endingType === 'normal') return '⭐⭐';
+                return '⭐';
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col items-center justify-center p-4 transition-all duration-700"
+                     style={{ background: scene.background }}>
+                    
+                    {showAchievement && (
+                        <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 float">
+                            <div className="bg-gradient-to-r from-amber-600 to-amber-800 px-6 py-3 rounded-xl shadow-2xl border-2 border-amber-400">
+                                <p className="text-amber-100 font-bold">🏆 업적 달성!</p>
+                                <p className="text-white">{showAchievement.name}</p>
+                                <p className="text-amber-200 text-sm">{showAchievement.desc}</p>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className={`max-w-2xl w-full transition-opacity duration-500 ${fadeIn ? 'opacity-100' : 'opacity-0'}`}>
+                        <div className="text-center mb-4">
+                            <h1 className="text-3xl font-bold text-amber-400 mb-1 game-title">宮中暗鬪</h1>
+                            <p className="text-gray-400 text-sm">궁중암투: 복수의 서막</p>
+                            {scene.season === 2 && (
+                                <span className="inline-block mt-1 px-3 py-1 bg-purple-900 text-purple-200 text-xs rounded-full">
+                                    시즌 2
+                                </span>
+                            )}
+                        </div>
+
+                        <div className="flex justify-between mb-2 px-2">
+                            <button onClick={() => setShowStats(!showStats)}
+                                    className="text-xs text-gray-400 hover:text-white transition">
+                                📊 통계
+                            </button>
+                            {scene.chapter && <span className="text-xs text-amber-400">{scene.chapter}</span>}
+                        </div>
+
+                        {showStats && (
+                            <div className="bg-black/50 rounded-lg p-4 mb-4 text-sm text-gray-300 animate-fadeIn">
+                                <p>💀 사망: {deathCount}회</p>
+                                <p>📜 진행: {history.length + 1}장면</p>
+                                <p>🏆 업적: {achievements.length}개</p>
+                            </div>
+                        )}
+
+                        <div className="bg-black/60 backdrop-blur rounded-2xl shadow-2xl overflow-hidden border border-amber-900/30">
+                            <div className="px-6 pt-4 flex flex-wrap gap-2">
+                                {scene.type === 'death' && (
+                                    <span className="px-3 py-1 bg-red-900 text-red-200 text-xs rounded-full shake">💀 사망</span>
+                                )}
+                                {scene.type === 'ending' && (
+                                    <span className="px-3 py-1 bg-amber-900 text-amber-200 text-xs rounded-full pulse-glow">
+                                        🏆 엔딩 {getEndingStars()}
+                                    </span>
+                                )}
+                                {scene.type === 'choice' && (
+                                    <span className="px-3 py-1 bg-purple-900 text-purple-200 text-xs rounded-full">⚔️ 선택</span>
+                                )}
+                            </div>
+
+                            <div className="p-6">
+                                <div className="text-gray-100 whitespace-pre-line leading-relaxed text-lg animate-fadeIn">
+                                    {scene.text}
+                                </div>
+                                {scene.hint && (
+                                    <div className="mt-4 p-3 bg-amber-900/30 rounded-lg border border-amber-700/50">
+                                        <p className="text-amber-300 text-sm">{scene.hint}</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            {scene.type === 'choice' && scene.choices && (
+                                <div className="px-6 pb-6 space-y-3">
+                                    {scene.choices.map((choice, index) => (
+                                        <button key={index} onClick={() => handleChoice(choice.nextScene)}
+                                                className="w-full p-4 text-left bg-gradient-to-r from-gray-800 to-gray-900 
+                                                         hover:from-amber-900 hover:to-amber-950 rounded-xl border 
+                                                         border-gray-700 hover:border-amber-600 transition-all duration-300">
+                                            <span className="text-amber-400 mr-2">{index + 1}.</span>
+                                            <span className="text-gray-200">{choice.text}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
+                            {scene.type === 'story' && scene.nextScene && (
+                                <div className="px-6 pb-6">
+                                    <button onClick={handleContinue}
+                                            className="w-full p-4 bg-gradient-to-r from-amber-800 to-amber-900
+                                                     hover:from-amber-700 hover:to-amber-800 rounded-xl border 
+                                                     border-amber-600 transition-all duration-300 text-amber-100 font-medium">
+                                        계속하기 →
+                                    </button>
+                                </div>
+                            )}
+
+                            {(scene.type === 'death' || scene.type === 'ending') && (
+                                <div className="px-6 pb-6 space-y-3">
+                                    {scene.type === 'death' && history.length > 0 && (
+                                        <button onClick={handleRetry}
+                                                className="w-full p-4 bg-gradient-to-r from-gray-700 to-gray-800
+                                                         hover:from-gray-600 hover:to-gray-700 rounded-xl border 
+                                                         border-gray-600 transition-all duration-300 text-gray-200">
+                                            ↩️ 다시 선택하기
+                                        </button>
+                                    )}
+                                    <button onClick={handleRestart}
+                                            className="w-full p-4 bg-gradient-to-r from-red-900 to-red-950
+                                                     hover:from-red-800 hover:to-red-900 rounded-xl border 
+                                                     border-red-700 transition-all duration-300 text-red-100">
+                                        🔄 처음부터 다시 시작
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="text-center mt-4 text-gray-500 text-xs">
+                            <p>© 2024 궁중암투 | 시즌 1 + 2</p>
+                            <p className="text-amber-600">엔딩 7종 | 사망 6종</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<PalaceIntrigueGame />);
+    </script>
+</body>
+</html>
